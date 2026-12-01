@@ -345,6 +345,10 @@ class Repo {
     }, SetOptions(merge: true));
   }
 
+  /// Menghapus catatan milik sendiri pada hari tertentu.
+  static Future<void> deleteLog(String cid, String day) =>
+      couple(cid).collection('logs').doc('${day}_$uid').delete();
+
   static Stream<QuerySnapshot<Map<String, dynamic>>> logs(String cid) =>
       couple(cid)
           .collection('logs')

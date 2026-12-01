@@ -284,3 +284,32 @@ class RaceBar extends StatelessWidget {
     );
   }
 }
+
+
+Future<bool> confirmDialog(
+  BuildContext context, {
+  required String title,
+  required String body,
+  String yes = 'Hapus',
+}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: cardBg,
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      content: Text(body,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.4)),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal', style: TextStyle(color: ink))),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: ink),
+          child: Text(yes, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
+    ),
+  );
+  return r == true;
+}

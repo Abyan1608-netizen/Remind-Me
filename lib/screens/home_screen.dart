@@ -180,6 +180,20 @@ class HomeScreen extends StatelessWidget {
                   MaterialPageRoute(
                       builder: (_) => CatatScreen(couple: couple))),
             ),
+            if (mine != null) ...[
+              const SizedBox(height: 12),
+              OutlineBigButton(
+                label: 'Hapus catatan hari ini',
+                icon: Icons.delete_outline,
+                onPressed: () async {
+                  final ok = await confirmDialog(context,
+                      title: 'Hapus catatan hari ini?',
+                      body:
+                          'Status hari ini kembali menjadi belum, dan hilang juga di HP pasangan. Cocok kalau tadi salah input.');
+                  if (ok) await Repo.deleteLog(couple.id, today);
+                },
+              ),
+            ],
             if (partner != null && theirs == null) ...[
               const SizedBox(height: 12),
               OutlineBigButton(

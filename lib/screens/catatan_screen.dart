@@ -166,11 +166,29 @@ class _CatatanScreenState extends State<CatatanScreen> {
                               : 'Ditulis oleh Pasangan Anda',
                           mine: n.uid == Repo.uid,
                         ),
-                        Text(_dayLabel(n.day),
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: inkSoft)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_dayLabel(n.day),
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: inkSoft)),
+                            if (n.uid == Repo.uid)
+                              IconButton(
+                                tooltip: 'Hapus catatan',
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.delete_outline, color: ink),
+                                onPressed: () async {
+                                  final ok = await confirmDialog(context,
+                                      title: 'Hapus catatan ini?',
+                                      body:
+                                          'Catatan ${_dayLabel(n.day).toLowerCase()} beserta statusnya akan dihapus dan hilang juga di HP pasangan.');
+                                  if (ok) await Repo.deleteLog(couple.id, n.day);
+                                },
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
