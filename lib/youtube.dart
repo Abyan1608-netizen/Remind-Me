@@ -84,3 +84,21 @@ Future<String?> youtubeTitle(String url) async {
     return null;
   }
 }
+
+/// ID video dari berbagai bentuk link YouTube; null kalau tidak ada.
+String? videoIdOf(String url) {
+  final u = Uri.tryParse(url.trim());
+  if (u == null) return null;
+  final host = u.host.toLowerCase();
+  if (host.contains('youtu.be')) {
+    return u.pathSegments.isNotEmpty ? u.pathSegments.first : null;
+  }
+  if (!host.contains('youtube.com')) return null;
+  final v = u.queryParameters['v'];
+  if (v != null && v.isNotEmpty) return v;
+  final segs = u.pathSegments;
+  if (segs.length >= 2 && (segs[0] == 'shorts' || segs[0] == 'embed' || segs[0] == 'live')) {
+    return segs[1];
+  }
+  return null;
+}

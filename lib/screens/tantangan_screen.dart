@@ -5,6 +5,7 @@ import '../repo.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../youtube.dart';
+import 'player_screen.dart';
 import 'premium_screen.dart';
 
 Future<void> _open(String url) async {
@@ -428,9 +429,33 @@ class ChallengeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (ch.episodes.isNotEmpty && ch.episodes.first.id.isNotEmpty) ...[
+                  BigButton(
+                    label: 'Tonton di aplikasi',
+                    icon: Icons.play_arrow,
+                    onPressed: () {
+                      var start = 0;
+                      for (var k = 0; k < ch.total; k++) {
+                        if (!mine.contains(k)) {
+                          start = k;
+                          break;
+                        }
+                      }
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => PlayerScreen(
+                                  couple: couple,
+                                  episodes: ch.episodes,
+                                  startIndex: start,
+                                  challengeId: ch.id)));
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 OutlineBigButton(
                   label: 'Buka di YouTube',
-                  icon: Icons.play_circle_outline,
+                  icon: Icons.open_in_new,
                   onPressed: () => _open(ch.url),
                 ),
                 const SizedBox(height: 18),
@@ -472,8 +497,14 @@ class ChallengeScreen extends StatelessWidget {
                             child: GestureDetector(
                               onTap: ep.id.isEmpty
                                   ? null
-                                  : () => _open(
-                                      'https://www.youtube.com/watch?v=${ep.id}${ch.playlistId != null ? '&list=${ch.playlistId}' : ''}'),
+                                  : () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => PlayerScreen(
+                                              couple: couple,
+                                              episodes: ch.episodes,
+                                              startIndex: i,
+                                              challengeId: ch.id))),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -630,7 +661,19 @@ class _QueueListState extends State<_QueueList> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: GestureDetector(
-                              onTap: () => _open(q.url),
+                              onTap: () {
+                                final vid = videoIdOf(q.url);
+                                if (vid == null) {
+                                  _open(q.url);
+                                } else {
+                                  Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => PlayerScreen(
+                                              couple: c,
+                                              episodes: [Episode(vid, q.title)])));
+                                }
+                              },
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
