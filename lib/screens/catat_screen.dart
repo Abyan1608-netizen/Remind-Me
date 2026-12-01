@@ -4,7 +4,7 @@ import '../theme.dart';
 import '../widgets.dart';
 
 class CatatScreenTags {
-  static const options = ['Akidah', 'Fikih', 'Akhlak', 'Tafsir', 'Hadis', 'Sirah', 'Lainnya'];
+  static const options = ['Akidah', 'Fikih', 'Akhlak', 'Tafsir', 'Hadis', 'Sirah'];
 }
 
 class CatatScreen extends StatefulWidget {
@@ -20,11 +20,56 @@ class _CatatScreenState extends State<CatatScreen> {
   final _note = TextEditingController();
   int _minutes = 30;
   final Set<String> _tags = {};
+  final List<String> _custom = [];
   bool _busy = false;
   String? _error;
 
   static const _options = [15, 30, 60, 90];
   static const tagOptions = CatatScreenTags.options;
+
+  Future<void> _addCustom() async {
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardBg,
+        title: const Text('Nama tema', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 20,
+          textCapitalization: TextCapitalization.sentences,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          decoration: const InputDecoration(hintText: 'Contoh: Doa harian'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal', style: TextStyle(color: ink))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text),
+            style: FilledButton.styleFrom(
+                backgroundColor: orange, foregroundColor: ink),
+            child: const Text('Tambah',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    final t = (name ?? '').trim();
+    if (t.isEmpty || !mounted) return;
+    final all = [...tagOptions, ..._custom];
+    final existing = all.where((e) => e.toLowerCase() == t.toLowerCase());
+    setState(() {
+      if (existing.isEmpty) {
+        _custom.add(t);
+        _tags.add(t);
+      } else {
+        _tags.add(existing.first);
+      }
+    });
+  }
 
   Future<void> _save() async {
     setState(() {
@@ -134,7 +179,7 @@ class _CatatScreenState extends State<CatatScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final t in tagOptions)
+                  for (final t in [...tagOptions, ..._custom])
                     GestureDetector(
                       onTap: () => setState(() =>
                           _tags.contains(t) ? _tags.remove(t) : _tags.add(t)),
@@ -156,6 +201,28 @@ class _CatatScreenState extends State<CatatScreen> {
                                     : FontWeight.w700)),
                       ),
                     ),
+                  GestureDetector(
+                    onTap: _addCustom,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: orange,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: ink, width: 2),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add, size: 18, color: ink),
+                          SizedBox(width: 4),
+                          Text('Custom',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),

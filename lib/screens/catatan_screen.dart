@@ -110,7 +110,12 @@ class _CatatanScreenState extends State<CatatanScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final t in [null, ...CatatScreenTags.options]) ...[
+                    for (final t in [
+                      null,
+                      ...CatatScreenTags.options,
+                      ...{for (final n in all) ...n.tags}
+                          .where((x) => !CatatScreenTags.options.contains(x)),
+                    ]) ...[
                       GestureDetector(
                         onTap: () => setState(() => _tag = t),
                         child: Container(
