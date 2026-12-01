@@ -6,6 +6,8 @@ import '../widgets.dart';
 import 'catatan_screen.dart';
 import 'home_screen.dart';
 import 'riwayat_screen.dart';
+import 'statistik_screen.dart';
+import 'tantangan_screen.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.coupleId});
@@ -36,6 +38,8 @@ class _ShellState extends State<Shell> {
         final pages = <Widget>[
           HomeScreen(couple: couple),
           CatatanScreen(couple: couple),
+          TantanganScreen(couple: couple),
+          StatistikScreen(couple: couple),
           RiwayatScreen(couple: couple),
         ];
         return Scaffold(
@@ -50,9 +54,11 @@ class _ShellState extends State<Shell> {
             icons: const [
               Icons.home_outlined,
               Icons.description_outlined,
+              Icons.emoji_events_outlined,
+              Icons.bar_chart,
               Icons.history,
             ],
-            labels: const ['Beranda', 'Catatan', 'Riwayat'],
+            labels: const ['Beranda', 'Catatan', 'Tantangan', 'Statistik', 'Riwayat'],
           ),
         );
       },

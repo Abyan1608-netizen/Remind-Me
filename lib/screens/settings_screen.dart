@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../repo.dart';
 import '../theme.dart';
+import '../stats.dart';
 import '../widgets.dart';
+import 'premium_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.couple});
@@ -12,6 +14,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late int _hour = widget.couple.reminderHour;
+  late final Map<int, int> _hours = {
+    for (var d = 1; d <= 7; d++) d: widget.couple.hourFor(d)
+  };
+  late int? _esc = widget.couple.escalateHour;
+
+  Future<void> _saveSmart() =>
+      Repo.setSmartReminder(widget.couple.id, _hours, _esc);
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +83,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (c.premium)
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionTitle('Pengingat pintar'),
+                    const SizedBox(height: 4),
+                    const Text('Jam pengingat tiap hari (menggantikan jam di atas).',
+                        style:
+                            TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    for (var d = 1; d <= 7; d++)
+                      Row(
+                        children: [
+                          Expanded(
+                              child: Text(weekdayNames[d - 1],
+                                  style: const TextStyle(
+                                      fontSize: 15, fontWeight: FontWeight.w700))),
+                          DropdownButton<int>(
+                            value: _hours[d],
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800, color: ink),
+                            items: [
+                              for (var h = 12; h <= 23; h++)
+                                DropdownMenuItem(
+                                    value: h,
+                                    child: Text('${h.toString().padLeft(2, '0')}:00')),
+                            ],
+                            onChanged: (v) async {
+                              if (v == null) return;
+                              setState(() => _hours[d] = v);
+                              await _saveSmart();
+                            },
+                          ),
+                        ],
+                      ),
+                    const Divider(height: 24),
+                    const Text('Pengingat susulan',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    const Text('Diingatkan lagi kalau sampai jam ini masih belum mencatat.',
+                        style:
+                            TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    DropdownButton<int?>(
+                      value: _esc,
+                      isExpanded: true,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800, color: ink),
+                      items: [
+                        const DropdownMenuItem<int?>(value: null, child: Text('Mati')),
+                        for (var h = 13; h <= 23; h++)
+                          DropdownMenuItem<int?>(
+                              value: h,
+                              child: Text('${h.toString().padLeft(2, '0')}:00')),
+                      ],
+                      onChanged: (v) async {
+                        setState(() => _esc = v);
+                        await _saveSmart();
+                      },
+                    ),
+                  ],
+                ),
+              )
+            else
+              PremiumLock(
+                couple: c,
+                title: 'Pengingat pintar',
+                text:
+                    'Jam pengingat berbeda tiap hari dan pengingat susulan kalau masih belum mencatat.',
+              ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => PremiumScreen(couple: c))),
+              child: AppCard(
+                color: c.premium ? teal : cardBg,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(c.premium ? 'Premium aktif' : 'Lihat fitur Premium',
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800)),
+                    ),
+                    const Icon(Icons.chevron_right, color: ink),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

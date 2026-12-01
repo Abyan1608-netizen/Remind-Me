@@ -183,7 +183,7 @@ class GlassNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewPadding.bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottom),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottom),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(34),
         child: BackdropFilter(
@@ -203,7 +203,7 @@ class GlassNav extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onTap(i),
                       child: Container(
-                        margin: const EdgeInsets.all(6),
+                        margin: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: i == index
                               ? const Color(0x9976ABAE)
@@ -215,13 +215,17 @@ class GlassNav extends StatelessWidget {
                           children: [
                             Icon(icons[i], size: 24, color: ink),
                             const SizedBox(height: 2),
-                            Text(labels[i],
-                                style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: ink,
-                                    fontWeight: i == index
-                                        ? FontWeight.w800
-                                        : FontWeight.w700)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(labels[i],
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: ink,
+                                      fontWeight: i == index
+                                          ? FontWeight.w800
+                                          : FontWeight.w700)),
+                            ),
                           ],
                         ),
                       ),
@@ -232,6 +236,51 @@ class GlassNav extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Bar balapan: kemajuan satu orang.
+class RaceBar extends StatelessWidget {
+  const RaceBar({
+    super.key,
+    required this.label,
+    required this.done,
+    required this.total,
+    required this.color,
+  });
+  final String label;
+  final int done;
+  final int total;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 84,
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0).toDouble(),
+              minHeight: 16,
+              backgroundColor: dotGrey,
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text('$done/$total',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+      ],
     );
   }
 }

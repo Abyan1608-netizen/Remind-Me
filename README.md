@@ -18,3 +18,11 @@ notifikasi (colek, kajian baru, pengingat harian).
    - `FIREBASE_SERVICE_ACCOUNT` = seluruh isi file private key
 7. Tab Actions → jalankan **Build APK**. Hasilnya ada di Releases:
    `https://github.com/<akun>/<repo>/releases/latest/download/remind-me.apk`
+
+
+## Premium, challenge episode, dan rekap AI
+
+- **Mengaktifkan Premium** untuk sepasang pengguna: Firebase Console > Firestore > `couples/<ID pasangan>` > tambah field `premium` (boolean) = `true`. ID pasangan tampil di layar Premium aplikasi. Aplikasi tidak bisa mengubah field ini (dikunci di `firestore.rules`).
+- **Rekap mingguan AI**: tambahkan secret `ANTHROPIC_API_KEY` di GitHub (Settings > Secrets and variables > Actions). Kunci hanya dipakai oleh `tools/notify.js` di GitHub Actions, tidak pernah masuk ke APK. Tanpa kunci, rekap tetap dibuat dengan teks sederhana.
+- **Challenge episode**: daftar episode dibaca dari halaman playlist YouTube tanpa API key. Kalau YouTube mengubah halamannya dan gagal terbaca, aplikasi meminta jumlah episode secara manual.
+- Setelah mengubah `firestore.rules`, salin isinya ke Firebase Console > Firestore > Rules > Publish.

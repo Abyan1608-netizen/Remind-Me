@@ -3,6 +3,10 @@ import '../repo.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
+class CatatScreenTags {
+  static const options = ['Akidah', 'Fikih', 'Akhlak', 'Tafsir', 'Hadis', 'Sirah', 'Lainnya'];
+}
+
 class CatatScreen extends StatefulWidget {
   const CatatScreen({super.key, required this.couple});
   final Couple couple;
@@ -15,10 +19,12 @@ class _CatatScreenState extends State<CatatScreen> {
   final _speaker = TextEditingController();
   final _note = TextEditingController();
   int _minutes = 30;
+  final Set<String> _tags = {};
   bool _busy = false;
   String? _error;
 
   static const _options = [15, 30, 60, 90];
+  static const tagOptions = CatatScreenTags.options;
 
   Future<void> _save() async {
     setState(() {
@@ -32,6 +38,7 @@ class _CatatScreenState extends State<CatatScreen> {
         title: _title.text,
         speaker: _speaker.text,
         note: _note.text,
+        tags: widget.couple.premium ? _tags.toList() : const [],
       );
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -121,6 +128,38 @@ class _CatatScreenState extends State<CatatScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            if (widget.couple.premium) ...[
+              _label('Tema'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in tagOptions)
+                    GestureDetector(
+                      onTap: () => setState(() =>
+                          _tags.contains(t) ? _tags.remove(t) : _tags.add(t)),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _tags.contains(t) ? teal : null,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                              color: _tags.contains(t) ? ink : lineGrey,
+                              width: 2),
+                        ),
+                        child: Text(t,
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: _tags.contains(t)
+                                    ? FontWeight.w800
+                                    : FontWeight.w700)),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
             _label('Catatan faedah'),
             TextField(
               controller: _note,

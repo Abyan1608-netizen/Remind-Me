@@ -17,8 +17,11 @@ service cloud.firestore {
 
     match /couples/{cid} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
-      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
-      allow update: if signedIn() && (
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid]
+        && !(request.resource.data.keys().hasAny(['premium']));
+      allow update: if signedIn()
+        && request.resource.data.get('premium', false) == resource.data.get('premium', false)
+        && (
         (request.auth.uid in resource.data.members
           && request.resource.data.members == resource.data.members)
         ||

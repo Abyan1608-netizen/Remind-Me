@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 import '../repo.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../stats.dart';
 import 'catat_screen.dart';
+import 'premium_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -184,7 +186,12 @@ class HomeScreen extends StatelessWidget {
                 label: 'Colek ${couple.partnerName}',
                 icon: Icons.notifications_active_outlined,
                 onPressed: () async {
-                  await Repo.poke(couple.id);
+                  String? card;
+                  if (couple.premium) {
+                    card = await _pickCard(context);
+                    if (card == null) return;
+                  }
+                  await Repo.poke(couple.id, card: card);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Pengingat terkirim')),
@@ -195,6 +202,46 @@ class HomeScreen extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             _WeekCard(logs: logs, partner: partner),
+            const SizedBox(height: 16),
+            if (couple.premium)
+              AppCard(
+                color: ink,
+                child: Row(
+                  children: [
+                    const Icon(Icons.local_fire_department, color: orange, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                          'Streak berdua: ${streakOf(daysOf(logs, Repo.uid).intersection(daysOf(logs, partner)))} hari',
+                          style: const TextStyle(
+                              color: cream,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+              )
+            else
+              GestureDetector(
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => PremiumScreen(couple: couple))),
+                child: AppCard(
+                  color: teal,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.workspace_premium_outlined, color: ink),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                            'Challenge episode, statistik, dan streak ada di Premium',
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w800)),
+                      ),
+                      const Icon(Icons.chevron_right, color: ink),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 16),
             AppCard(
               child: Row(
@@ -225,6 +272,48 @@ class HomeScreen extends StatelessWidget {
       },
     );
   }
+}
+
+const _cards = [
+  'Semoga Allah mudahkan kamu hari ini.',
+  'Dengerin bareng yuk, aku tunggu ceritanya.',
+  'Satu kajian kecil, pahalanya besar.',
+  'Aku kangen. Dengerin kajian dulu ya.',
+  'Semangat, sebentar saja kok.',
+];
+
+Future<String?> _pickCard(BuildContext context) {
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: cream,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionTitle('Pilih kartu semangat'),
+            const SizedBox(height: 12),
+            for (final c in _cards) ...[
+              GestureDetector(
+                onTap: () => Navigator.pop(ctx, c),
+                child: AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(c,
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _StatusCard extends StatelessWidget {

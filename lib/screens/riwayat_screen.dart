@@ -5,20 +5,68 @@ import '../repo.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-class RiwayatScreen extends StatelessWidget {
+class RiwayatScreen extends StatefulWidget {
   const RiwayatScreen({super.key, required this.couple});
   final Couple couple;
+  @override
+  State<RiwayatScreen> createState() => _RiwayatScreenState();
+}
+
+class _RiwayatScreenState extends State<RiwayatScreen> {
+  int _range = 7; // 7, 30, atau 0 = semua (premium)
+
+  Widget _chip(String label, int v, {bool locked = false}) => GestureDetector(
+        onTap: () {
+          if (locked) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Riwayat tanpa batas ada di Premium')));
+            return;
+          }
+          setState(() => _range = v);
+        },
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _range == v ? teal : null,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _range == v ? ink : lineGrey, width: 2),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (locked) ...[
+              const Icon(Icons.lock_outline, size: 16, color: ink),
+              const SizedBox(width: 4),
+            ],
+            Text(label,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: _range == v ? FontWeight.w800 : FontWeight.w700)),
+          ]),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
+    final couple = widget.couple;
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: Repo.logs(couple.id),
       builder: (context, snap) {
         final logs =
             (snap.data?.docs ?? []).map((d) => LogEntry.from(d.data())).toList();
         final now = DateTime.now();
-        final days = List.generate(
-            7, (i) => DateTime(now.year, now.month, now.day - i));
+        final List<DateTime> days;
+        if (_range == 0) {
+          final keys = {for (final l in logs) l.day}.toList()
+            ..sort((a, b) => b.compareTo(a));
+          days = keys
+              .map((k) => DateTime.tryParse(k))
+              .whereType<DateTime>()
+              .toList();
+        } else {
+          days = List.generate(
+              _range, (i) => DateTime(now.year, now.month, now.day - i));
+        }
         final partner = couple.partnerUid;
 
         LogEntry? find(String? u, String day) {
@@ -56,10 +104,12 @@ class RiwayatScreen extends StatelessWidget {
                       text: '$n',
                       style: const TextStyle(
                           fontSize: 30, fontWeight: FontWeight.w800),
-                      children: const [
+                      children: [
                         TextSpan(
-                            text: ' / 7 hari',
-                            style: TextStyle(
+                            text: _range == 0
+                                ? ' hari'
+                                : ' / $_range hari',
+                            style: const TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.w700)),
                       ],
                     )),
@@ -74,9 +124,20 @@ class RiwayatScreen extends StatelessWidget {
             const Text('Riwayat',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            const Text('7 hari terakhir',
-                style: TextStyle(
+            Text(
+                _range == 0
+                    ? 'Semua riwayat'
+                    : '$_range hari terakhir',
+                style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w600, color: inkSoft)),
+            const SizedBox(height: 12),
+            Row(children: [
+              _chip('7 hari', 7),
+              const SizedBox(width: 8),
+              _chip('30 hari', 30),
+              const SizedBox(width: 8),
+              _chip('Semua', 0, locked: !couple.premium),
+            ]),
             const SizedBox(height: 16),
             Row(children: [
               stat('KAMU', myCount, true),
