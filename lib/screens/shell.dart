@@ -1,0 +1,61 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import '../repo.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'catatan_screen.dart';
+import 'home_screen.dart';
+import 'riwayat_screen.dart';
+
+class Shell extends StatefulWidget {
+  const Shell({super.key, required this.coupleId});
+  final String coupleId;
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Repo.saveToken();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: Repo.couple(widget.coupleId).snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData || !snap.data!.exists) {
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator(color: ink)));
+        }
+        final couple = Couple.from(snap.data!);
+        final pages = <Widget>[
+          HomeScreen(couple: couple),
+          CatatanScreen(couple: couple),
+          RiwayatScreen(couple: couple),
+        ];
+        return Scaffold(
+          extendBody: true,
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(index: _tab, children: pages),
+          ),
+          bottomNavigationBar: GlassNav(
+            index: _tab,
+            onTap: (i) => setState(() => _tab = i),
+            icons: const [
+              Icons.home_outlined,
+              Icons.description_outlined,
+              Icons.history,
+            ],
+            labels: const ['Beranda', 'Catatan', 'Riwayat'],
+          ),
+        );
+      },
+    );
+  }
+}

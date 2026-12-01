@@ -1,0 +1,7 @@
+google-services.json
+lib/firebase_options.dart
+android/
+build/
+.dart_tool/
+node_modules/
+*.apk

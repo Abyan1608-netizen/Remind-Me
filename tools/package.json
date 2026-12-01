@@ -1,0 +1,5 @@
+{
+  "name": "kajian-berdua-notify",
+  "private": true,
+  "dependencies": { "firebase-admin": "^12.6.0" }
+}
