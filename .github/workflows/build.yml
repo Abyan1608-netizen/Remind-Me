@@ -47,7 +47,7 @@ jobs:
       - name: Build APK
         run: |
           flutter pub get
-          flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
+          flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }} --dart-define=PUSH_URL=${{ secrets.PUSH_URL }}
 
       - name: Publikasikan ke Releases
         env:

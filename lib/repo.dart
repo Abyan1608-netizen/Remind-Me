@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:intl/intl.dart';
+import 'push.dart';
 
 /// Sementara semua fitur Premium terbuka untuk semua pengguna (uji coba berdua).
 /// Ubah ke false untuk kembali memakai flag `premium` di Firestore.
@@ -343,6 +344,9 @@ class Repo {
       if (!existing.exists) 'createdAt': FieldValue.serverTimestamp(),
       if (!existing.exists) 'notified': false,
     }, SetOptions(merge: true));
+    if (!existing.exists && await pushNow(cid, 'log')) {
+      await ref.update({'notified': true});
+    }
   }
 
   /// Menghapus catatan milik sendiri pada hari tertentu.
@@ -356,13 +360,17 @@ class Repo {
           .limit(600)
           .snapshots();
 
-  static Future<void> poke(String cid, {String? card}) =>
-      couple(cid).collection('pokes').add({
-        'from': uid,
-        'sent': false,
-        if (card != null) 'card': card,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+  static Future<void> poke(String cid, {String? card}) async {
+    final ref = await couple(cid).collection('pokes').add({
+      'from': uid,
+      'sent': false,
+      if (card != null) 'card': card,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    if (await pushNow(cid, 'poke', data: {'card': card})) {
+      await ref.update({'sent': true});
+    }
+  }
 
   // ---------- Premium: target & pengingat pintar ----------
   static Future<void> setGoal(String cid, int weeklyDays, int monthlyMinutes) =>
@@ -401,29 +409,35 @@ class Repo {
     required String url,
     String? playlistId,
     required List<Episode> episodes,
-  }) =>
-      couple(cid).collection('challenges').add({
-        'title': title,
-        'url': url,
-        'playlistId': playlistId,
-        'createdBy': uid,
-        'status': 'active',
-        'episodes': episodes.map((e) => e.toMap()).toList(),
-        'progress': <String, dynamic>{},
-        'notifiedNew': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+  }) async {
+    final ref = await couple(cid).collection('challenges').add({
+      'title': title,
+      'url': url,
+      'playlistId': playlistId,
+      'createdBy': uid,
+      'status': 'active',
+      'episodes': episodes.map((e) => e.toMap()).toList(),
+      'progress': <String, dynamic>{},
+      'notifiedNew': false,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    if (await pushNow(cid, 'challenge_new',
+        data: {'title': title, 'total': episodes.length})) {
+      await ref.update({'notifiedNew': true});
+    }
+  }
 
   /// Menandai episode selesai/belum. Yang pertama menyelesaikan semua episode menang.
   static Future<void> markEpisode(
       String cid, String id, int index, bool done) async {
     final ref = couple(cid).collection('challenges').doc(id);
-    await _db.runTransaction((tx) async {
+    final res = await _db.runTransaction<Map<String, dynamic>>((tx) async {
       final snap = await tx.get(ref);
       final m = snap.data() ?? {};
       final prog = Map<String, dynamic>.from((m['progress'] as Map?) ?? {});
       final mine =
           ((prog[uid] as List?) ?? const []).map((e) => (e as num).toInt()).toList();
+      final before = mine.length;
       if (done) {
         if (!mine.contains(index)) mine.add(index);
       } else {
@@ -431,13 +445,40 @@ class Repo {
       }
       final total = ((m['episodes'] as List?) ?? const []).length;
       final upd = <String, Object?>{'progress.$uid': mine};
+      var won = false;
       if (m['status'] == 'active' && total > 0 && mine.length >= total) {
+        won = true;
         upd['status'] = 'finished';
         upd['winner'] = uid;
         upd['finishedAt'] = FieldValue.serverTimestamp();
       }
       tx.update(ref, upd);
+      var theirs = 0;
+      prog.forEach((k, v) {
+        if (k != uid) theirs = (v as List).length;
+      });
+      return {
+        'increased': mine.length > before,
+        'count': mine.length,
+        'total': total,
+        'won': won,
+        'theirs': theirs,
+        'title': (m['title'] ?? '').toString(),
+      };
     });
+    if (res['increased'] != true) return;
+    final count = res['count'] as int;
+    if (res['won'] == true) {
+      if (await pushNow(cid, 'challenge_win', data: {'title': res['title']})) {
+        await ref.update({'notifiedFinish': true, 'lastNotified.$uid': count});
+      }
+    } else if (await pushNow(cid, 'challenge_progress', data: {
+      'count': count,
+      'total': res['total'],
+      'theirs': res['theirs'],
+    })) {
+      await ref.update({'lastNotified.$uid': count});
+    }
   }
 
   static Future<void> deleteChallenge(String cid, String id) =>

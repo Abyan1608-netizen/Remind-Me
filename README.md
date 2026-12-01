@@ -26,3 +26,14 @@ notifikasi (colek, kajian baru, pengingat harian).
 - **Rekap mingguan AI**: tambahkan secret `ANTHROPIC_API_KEY` di GitHub (Settings > Secrets and variables > Actions). Kunci hanya dipakai oleh `tools/notify.js` di GitHub Actions, tidak pernah masuk ke APK. Tanpa kunci, rekap tetap dibuat dengan teks sederhana.
 - **Challenge episode**: daftar episode dibaca dari halaman playlist YouTube tanpa API key. Kalau YouTube mengubah halamannya dan gagal terbaca, aplikasi meminta jumlah episode secara manual.
 - Setelah mengubah `firestore.rules`, salin isinya ke Firebase Console > Firestore > Rules > Publish.
+
+
+## Notifikasi seketika (Supabase, gratis tanpa kartu)
+
+Tanpa ini notifikasi tetap terkirim lewat jadwal GitHub Actions (terlambat beberapa menit). Dengan ini, colek dan catatan sampai ke pasangan dalam hitungan detik.
+
+1. supabase.com > New project (paket Free).
+2. Edge Functions > Deploy a new function > Via Editor > nama `push` > tempel isi `supabase/functions/push/index.ts` > Deploy.
+3. Di function `push`, matikan **Verify JWT** (kita memverifikasi token Firebase sendiri).
+4. Edge Functions > Secrets > tambah `FIREBASE_SERVICE_ACCOUNT` = isi lengkap file kunci service account (JSON).
+5. Salin URL function (`https://<ref>.supabase.co/functions/v1/push`), simpan di GitHub sebagai secret `PUSH_URL`, lalu jalankan ulang Build APK.
