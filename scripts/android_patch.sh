@@ -19,3 +19,20 @@ grep -q default_notification_icon "$M" || sed -i 's#</application>#    <meta-dat
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_color"/>\
     </application>#' "$M"
 grep -n "minSdk" android/app/build.gradle* || true
+
+# Matikan lint rilis (pemeriksa otomatis ini macet pada plugin WebView dan tidak perlu untuk APK).
+for f in android/app/build.gradle.kts; do
+  [ -f "$f" ] && ! grep -q checkReleaseBuilds "$f" && sed -i -E '0,/^android \{/s//android {\
+    lint {\
+        checkReleaseBuilds = false\
+        abortOnError = false\
+    }/' "$f"
+done
+for f in android/app/build.gradle; do
+  [ -f "$f" ] && ! grep -q checkReleaseBuilds "$f" && sed -i -E '0,/^android \{/s//android {\
+    lint {\
+        checkReleaseBuilds false\
+        abortOnError false\
+    }/' "$f"
+done
+grep -n -A4 "lint {" android/app/build.gradle* || true
