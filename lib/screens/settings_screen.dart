@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../repo.dart';
 import '../theme.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../stats.dart';
+import '../update.dart';
 import '../widgets.dart';
 import 'premium_screen.dart';
 
@@ -186,6 +188,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 5)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionTitle('Versi aplikasi'),
+                  const SizedBox(height: 4),
+                  Text(currentBuild == 0 ? 'Build lokal' : 'Build $currentBuild',
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  OutlineBigButton(
+                    label: 'Cek pembaruan',
+                    icon: Icons.system_update,
+                    onPressed: () async {
+                      final u = await checkUpdate();
+                      if (!context.mounted) return;
+                      if (u == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text('Sudah versi terbaru')));
+                      } else {
+                        launchUrl(Uri.parse(apkUrl),
+                            mode: LaunchMode.externalApplication);
+                      }
+                    },
+                  ),
                 ],
               ),
             ),

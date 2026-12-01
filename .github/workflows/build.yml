@@ -47,7 +47,7 @@ jobs:
       - name: Build APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
 
       - name: Publikasikan ke Releases
         env:
@@ -55,6 +55,8 @@ jobs:
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk remind-me.apk
           gh release delete latest --yes --cleanup-tag || true
+          CHANGE=$(git log -1 --pretty=%s)
           gh release create latest remind-me.apk \
-            --title "Remind Me" \
-            --notes "Unduh remind-me.apk lalu pasang di HP Android."
+            --title "Remind Me (build ${{ github.run_number }})" \
+            --notes "build:${{ github.run_number }}
+          $CHANGE"

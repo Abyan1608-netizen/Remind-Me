@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../update.dart';
 import '../repo.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -23,6 +25,40 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     Repo.saveToken();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  Future<void> _checkUpdate() async {
+    final u = await checkUpdate();
+    if (u == null || !mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardBg,
+        title: const Text('Pembaruan tersedia',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(
+            u.notes.isEmpty
+                ? 'Ada versi Remind Me yang lebih baru.'
+                : 'Yang baru:\n${u.notes}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Nanti', style: TextStyle(color: ink))),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              launchUrl(Uri.parse(apkUrl), mode: LaunchMode.externalApplication);
+            },
+            style: FilledButton.styleFrom(
+                backgroundColor: orange, foregroundColor: ink),
+            child: const Text('Perbarui',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
