@@ -4,6 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:intl/intl.dart';
 
+/// Sementara semua fitur Premium terbuka untuk semua pengguna (uji coba berdua).
+/// Ubah ke false untuk kembali memakai flag `premium` di Firestore.
+const bool kUnlockAll = true;
+
 class Couple {
   Couple({
     required this.id,
@@ -42,7 +46,7 @@ class Couple {
       names: rawNames.map((k, v) => MapEntry(k.toString(), v.toString())),
       code: (m['code'] ?? '').toString(),
       reminderHour: ((m['reminderHour'] ?? 20) as num).toInt(),
-      premium: m['premium'] == true,
+      premium: kUnlockAll || m['premium'] == true,
       goalWeeklyDays: ((goal['weeklyDays'] ?? 5) as num).toInt(),
       goalMonthlyMinutes: ((goal['monthlyMinutes'] ?? 600) as num).toInt(),
       reminderHours: {

@@ -10,6 +10,8 @@ if (!raw) {
 }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
 const db = admin.firestore();
+// Sementara semua fitur Premium terbuka (uji coba berdua). Ubah ke false untuk memakai flag `premium` di Firestore.
+const UNLOCK_ALL = true;
 const FV = admin.firestore.FieldValue;
 
 async function pushTo(uid, title, body) {
@@ -170,7 +172,7 @@ async function main() {
     const members = c.get('members') || [];
     const names = c.get('names') || {};
     const other = (u) => members.find((m) => m !== u);
-    const premium = c.get('premium') === true;
+    const premium = UNLOCK_ALL || c.get('premium') === true;
 
     // 1. Colek / kartu semangat
     const pokes = await c.ref.collection('pokes').where('sent', '==', false).get();
