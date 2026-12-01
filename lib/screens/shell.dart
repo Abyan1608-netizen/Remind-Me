@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../update.dart';
@@ -20,11 +22,31 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _tab = 0;
+  StreamSubscription<RemoteMessage>? _fg;
+
+  @override
+  void dispose() {
+    _fg?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     Repo.saveToken();
+    // Saat aplikasi terbuka, Android tidak menampilkan notifikasi push: tampilkan sebagai banner.
+    _fg = FirebaseMessaging.onMessage.listen((m) {
+      final n = m.notification;
+      if (n == null || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: ink,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 6),
+        content: Text('${n.title ?? ''}\n${n.body ?? ''}'.trim(),
+            style: const TextStyle(
+                color: cream, fontSize: 15, fontWeight: FontWeight.w700)),
+      ));
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
   }
 
